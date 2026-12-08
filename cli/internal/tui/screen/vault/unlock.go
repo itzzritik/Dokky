@@ -13,8 +13,8 @@ import (
 	"github.com/itzzritik/dokky/cli/internal/vault"
 )
 
-// Forged's unlock card: system auth starts by itself, esc falls back to the master password, enter on the empty
-// field asks again; arrows reach the Show toggle and the Forgot password and Unlock buttons, and esc is the one key
+// Forged's unlock card: system auth starts by itself, esc falls back to the master password, tab or enter on the empty
+// field asks again; arrows reach the Show toggle, the Unlock button and, after a wrong password, Forgot password
 type unlock struct {
 	force  bool // the view was locked, so a live session is not enough
 	pw     *ui.Secret
@@ -27,6 +27,7 @@ type unlock struct {
 	asked  time.Time
 	again  bool // the system prompt went unanswered, so it shows again when the person is back
 	auto   bool // asks for system auth by itself; locked with l, the screen waits for the person instead
+	forgot bool // shows Forgot password, after a wrong one
 }
 
 // the system prompt gives up after about two minutes; one that lasted this long went unanswered, not cancelled
@@ -35,7 +36,16 @@ const unanswered = 90 * time.Second
 // tests move the clock
 var now = time.Now
 
-var unlockStops = []string{"field:pw", ui.EyeID("field:pw"), "btn:forgot", "btn:unlock"}
+func (u *unlock) stops() []string {
+	s := []string{"field:pw"}
+	if u.pw.Len() > 0 {
+		s = append(s, ui.EyeID("field:pw"))
+	}
+	if u.forgot {
+		s = append(s, "btn:forgot")
+	}
+	return append(s, "btn:unlock")
+}
 
 func newUnlock(force, auto bool) *unlock {
 	pw := ui.NewSecret("", "", vault.MaxPassword)
@@ -75,6 +85,7 @@ func (u *unlock) update(msg tea.Msg, f *Flow, st *core.State) tea.Cmd {
 			}
 			if code(m.Err) == api.ErrWrongPassword {
 				u.pw.Wipe()
+				u.forgot = true
 			}
 			return nil
 		}
@@ -100,7 +111,7 @@ func (u *unlock) click(id string, f *Flow, st *core.State) tea.Cmd {
 		return u.key(core.Press("esc"), f, st)
 	case u.busy():
 		return nil
-	case slices.Contains(unlockStops, id):
+	case slices.Contains(u.stops(), id):
 		u.at = id
 	}
 	return u.press(id, f, st)
@@ -137,7 +148,9 @@ func (u *unlock) key(msg tea.Msg, f *Flow, st *core.State) tea.Cmd {
 		return u.press(u.at, f, st)
 	case k == "enter":
 		return u.submit(st)
-	case ui.Walk(unlockStops, &u.at, k):
+	case k == "tab" && offered(st):
+		return u.ask(st, api.AuthSystem)
+	case ui.Walk(u.stops(), &u.at, k):
 	case u.at == "field:pw" && u.pw.Type(msg):
 		u.err = ""
 	}
@@ -179,25 +192,13 @@ func (u *unlock) stop() {
 	u.req, u.cancel, u.system = 0, nil, false
 }
 
-// the line under the title: what unlocking does, or why the password is needed this time
-func (u *unlock) prompt(st *core.State) string {
-	v := st.Snap.Vault
-	switch {
-	// the reminder ran out, or the password changed: either way it is typed once before system auth works again
-	case v.PasswordDue && v.System != "" && !st.Deps.Remote:
-		return "Enter your master password this time."
-	case v.State == api.VaultLocked:
-		return "Your drives mount once dokky is unlocked."
-	case offered(st):
-		return "Please authenticate to continue using dokky."
-	}
-	return "Enter your master password to continue using dokky."
-}
-
 func (u *unlock) view(st *core.State, win *ui.Window, maxH int) int {
 	p := ui.P()
 	win.Title = "Unlock dokky"
-	win.Sub = u.prompt(st)
+	// the reminder ran out, or the password changed: either way it is typed once before system auth works again
+	if v := st.Snap.Vault; v.PasswordDue && v.System != "" && !st.Deps.Remote {
+		win.Sub = "Enter your master password this time."
+	}
 	cw, bg := win.Inner(), p.Window
 	body := ui.NewBox()
 	waiting := u.system && u.req != 0
@@ -210,6 +211,7 @@ func (u *unlock) view(st *core.State, win *ui.Window, maxH int) int {
 			at = ""
 		}
 		body.Put(0, 0, ui.L(bg).T("Master password", p.Muted).Pad(cw))
+		u.pw.Eye = u.pw.Len() > 0
 		body.Add(0, 1, u.pw.View("field:pw", cw, at, bg))
 	}
 	y := 2
@@ -217,22 +219,16 @@ func (u *unlock) view(st *core.State, win *ui.Window, maxH int) int {
 		body.Put(0, y, ui.L(bg).T(core.Fit(u.err, cw), p.Coral).Pad(cw))
 		y++
 	}
-	// the button says what enter does: system auth on the empty field, else unlock with what was typed
-	label := "Unlock"
-	if u.pw.Len() == 0 && offered(st) && !waiting {
-		label = upper(systemName(st.Snap.Vault))
-	}
-	win.Buttons = []ui.Btn{{ID: "forgot", Label: "Forgot password"}, {ID: "unlock", Label: busyLabel(st, u.busy() && !u.system, label, "Unlocking"), Primary: true}}
-	// while system auth waits, nothing but esc works, so its label gets the room
-	if waiting {
-		win.Buttons = win.Buttons[1:]
+	win.Buttons = []ui.Btn{{ID: "unlock", Label: busyLabel(st, u.busy() && !u.system, "Unlock", "Unlocking"), Primary: true}}
+	if u.forgot && !waiting {
+		win.Buttons = append([]ui.Btn{{ID: "forgot", Label: "Forgot password"}}, win.Buttons...)
 	}
 	win.Active = lit(win, u.at, "btn:unlock")
 	win.Body = body
 	return y
 }
 
-// esc quits, which the flow adds; while waiting for system auth, esc goes to the password
+// esc quits without a hint; while waiting for system auth, esc goes to the password
 func (u *unlock) actions(st *core.State) []core.Action {
 	switch {
 	case u.system && u.req != 0:
@@ -249,8 +245,9 @@ func (u *unlock) actions(st *core.State) []core.Action {
 		if u.pw.Reveal {
 			enter.Label = "Hide"
 		}
-	case u.pw.Len() == 0 && offered(st):
-		enter.Label = upper(systemName(st.Snap.Vault))
+	}
+	if offered(st) {
+		return []core.Action{{Key: "tab", Label: systemName(st.Snap.Vault)}, enter}
 	}
 	return []core.Action{enter}
 }

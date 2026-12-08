@@ -1,61 +1,88 @@
 package ui
 
 import (
-	"image/color"
+	"strings"
 	"time"
 
 	"charm.land/lipgloss/v2"
 )
 
-// Wordmark is dokky's still logo in Forged's pixel letters, three rows tall
-func Wordmark() []string {
-	if G.ASCII {
-		return []string{"", Paint("D O K K Y", P().Text, nil, true), ""}
+// dokky's pixel letters, # lit; every two pixel rows make one terminal row of half blocks
+var (
+	bigMark = [][]string{
+		{"......##", "......##", ".#######", "########", "##....##", "##....##", "########", ".#######", "........", "........"},
+		{"........", "........", ".######.", "########", "##....##", "##....##", "########", ".######.", "........", "........"},
+		{"##.....", "##.....", "##...##", "##..##.", "#####..", "##.##..", "##..##.", "##...##", ".......", "......."},
+		{"##.....", "##.....", "##...##", "##..##.", "#####..", "##.##..", "##..##.", "##...##", ".......", "......."},
+		{"........", "........", "##....##", "##....##", "##....##", "##....##", "########", ".#######", "......##", ".######."},
 	}
-	rows := []string{
-		"█▀▄ █▀█ █ █ █ █ █ █",
-		"█ █ █ █ █▀▄ █▀▄ ▀█▀",
-		"▀▀  ▀▀▀ ▀ ▀ ▀ ▀  ▀ ",
+	smallMark = [][]string{
+		{"...#", ".###", "#..#", "#..#", ".###", "...."},
+		{"....", ".##.", "#..#", "#..#", ".##.", "...."},
+		{"#...", "#.#.", "##..", "#.#.", "#..#", "...."},
+		{"#...", "#.#.", "##..", "#.#.", "#..#", "...."},
+		{"....", "#..#", "#..#", "#..#", "###.", "##.."},
 	}
-	for i, r := range rows {
-		rows[i] = Paint(r, P().Text, nil, false)
+	half = [2][2]string{{" ", "▄"}, {"▀", "█"}}
+)
+
+func pixels(letters [][]string, gap int) []string {
+	lit := func(row string, x int) int {
+		if row[x] == '#' {
+			return 1
+		}
+		return 0
+	}
+	var rows []string
+	for y := 0; y+1 < len(letters[0]); y += 2 {
+		var b strings.Builder
+		for i, l := range letters {
+			if i > 0 {
+				b.WriteString(strings.Repeat(" ", gap))
+			}
+			for x := range len(l[y]) {
+				b.WriteString(half[lit(l[y], x)][lit(l[y+1], x)])
+			}
+		}
+		rows = append(rows, Paint(b.String(), P().Text, nil, false))
 	}
 	return rows
 }
 
-// a speck drawn above the band, like a star over the map
-type Particle struct {
-	X, Row int
-	Glyph  string
-	Fg     color.Color
+type mark struct {
+	rows []string
+	gap  int
 }
 
-// Band is the animated strip along the bottom of a stage
+// biggest first
+func wordmarks() []mark {
+	word := mark{[]string{Paint("dokky", P().Text, nil, true)}, 1}
+	if G.ASCII {
+		return []mark{word}
+	}
+	return []mark{{pixels(bigMark, 2), 2}, {pixels(smallMark, 1), 1}, word}
+}
+
+// Band is the animated backdrop behind a stage
 type Band interface {
 	Size() (w, rows int)
 	Step()
 	Lines() []string
-	// Particles in the air, above the band or above its waterline; top is the band's first screen row
-	Particles(top int) []Particle
 }
 
-// Stage is Forged's gate layout: the wordmark, one card in the middle and a band filling the bottom third.
-// New makes the band for a size; nil, or a screen too small, leaves the band out
+// Stage is the splash every full screen shares: the band over the whole screen, and the wordmark and one card
+// centred together. New makes the band for a size; nil, or a screen too small, leaves the band out
 type Stage struct {
 	New  func(w, rows int) Band
 	band Band
 	last time.Time // when the band last stepped
 }
 
-// the band moves at 20 frames a second whatever the redraw rate
-const bandFrame = 50 * time.Millisecond
-
-type rect struct{ x, y, w, h int }
-
-func (r rect) has(x, y int) bool { return x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h }
+// the band moves at 10 frames a second whatever the redraw rate
+const bandFrame = 100 * time.Millisecond
 
 // CardWidth is how wide the stage's card is on a screen w wide
-func CardWidth(w int) int { return min(52, w-4) }
+func CardWidth(w int) int { return min(64, w-4) }
 
 // advance steps the band for the time passed since the last draw, a few frames at most
 func (s *Stage) advance(now time.Time) {
@@ -80,61 +107,39 @@ func (s *Stage) advance(now time.Time) {
 // Moving says whether the band animates, so the app keeps ticking
 func (s *Stage) Moving() bool { return s != nil && s.band != nil && !Reduced() }
 
-// Layer places the card, built for at most maxH rows, above the band, and the wordmark above the card
+// Layer centres the card, built for at most maxH rows, under the biggest wordmark that fits, on the band
 func (s *Stage) Layer(w, h int, now time.Time, card func(maxH int) *Window) *lipgloss.Layer {
 	if s == nil {
 		s = &Stage{}
 	}
-	top := -1
-	if s.New != nil && w >= 40 && h >= 16 {
-		top = h - int(float64(h)*0.33+0.5)
-	}
-	lim := h
-	if top >= 0 {
-		lim = top
-	}
-	// the card at its own height; when that needs the band's rows, the band goes
+	restore := Flat()
 	win := card(h - 2)
-	if win.H > lim-2 {
-		top, lim = -1, h
+	cl := win.Layer()
+	restore()
+	var mk mark
+	for _, m := range wordmarks() {
+		if Width(m.rows[0]) <= w-4 && len(m.rows)+m.gap+win.H <= h-2 {
+			mk = m
+			break
+		}
 	}
-	cardY := (h - win.H) / 2
-	if cardY+win.H > lim-1 {
-		cardY = lim - 1 - win.H
-	}
-	cardY = max(1, cardY)
-	cardX := (w - win.W) / 2
+	top := len(mk.rows) + mk.gap
+	y := max(1, (h-top-win.H)/2)
 	b := NewBox()
-	if top >= 0 {
-		if bw, br := s.bandSize(); bw != w || br != h-top {
-			s.band = s.New(w, h-top)
+	if s.New != nil && w >= 40 && h >= 16 {
+		if bw, bh := s.bandSize(); bw != w || bh != h {
+			s.band = s.New(w, h)
 		}
 		s.advance(now)
-		b.Lines(0, top, s.band.Lines())
+		// under the card's fill, which sits at -1
+		b.Add(0, 0, lipgloss.NewLayer(strings.Join(s.band.Lines(), "\n")).Z(-2))
 	} else {
 		s.band = nil
 	}
-	var mark rect
-	switch room := cardY - 1; {
-	case room >= 6:
-		wm := Wordmark()
-		mw := Width(wm[0])
-		mark = rect{(w - mw) / 2, max(1, max((cardY-3)/2, cardY-7)), mw, len(wm)}
-		b.Lines(mark.x, mark.y, wm)
-	case room >= 3:
-		mark = rect{(w - 5) / 2, cardY - 2, 5, 1}
-		b.Put(mark.x, mark.y, Paint("dokky", P().Text, nil, true))
+	if mk.rows != nil {
+		b.Lines((w-Width(mk.rows[0]))/2, y, mk.rows)
 	}
-	cr := rect{cardX, cardY, win.W, win.H}
-	if top >= 0 {
-		for _, pt := range s.band.Particles(top) {
-			if pt.X < 0 || pt.X >= w || pt.Row < 0 || pt.Row >= h || cr.has(pt.X, pt.Row) || mark.has(pt.X, pt.Row) {
-				continue
-			}
-			b.Put(pt.X, pt.Row, Paint(pt.Glyph, pt.Fg, nil, false))
-		}
-	}
-	b.Add(cardX, cardY, win.Layer())
+	b.Add((w-win.W)/2, y+top, cl)
 	return b.Layer()
 }
 
