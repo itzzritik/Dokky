@@ -1,0 +1,120 @@
+/* The wordmark. It carries its own water palette, so it is the same mark on the site and on the dashboard.
+   The letters are a mask over a strip of colour, and a wave crosses the mark by sliding that strip. A transform keeps
+   running while the page's scripts load; animating the letters' colour froze there and skipped most of the pass.
+   A parent resizes it with --logo-size, holds the pass back with --logo-delay, and stops it with --logo-play. None
+   is declared here: this sheet is unlayered, so a value set on .logo would beat the dashboard's layered rules. */
+.logo {
+  --logo-h: var(--logo-size, 20px);
+  /* Foam does not show on paper, so the light theme runs from a mid teal instead and glows less. */
+  --logo-foam: #6fcfdd;
+  --logo-wave: #1e9fb5;
+  --logo-deep: #0b7086;
+  --logo-glow: 10 130 150;
+  --logo-bloom: 0.5;
+  position: relative;
+  display: block;
+  height: var(--logo-h);
+}
+:root.dark .logo {
+  --logo-foam: #ddfff9;
+  --logo-wave: #74e8e1;
+  --logo-deep: #22b8cc;
+  --logo-glow: 34 184 204;
+  --logo-bloom: 1;
+}
+.logo-shape {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  mask: var(--logo-mask) center / 100% 100% no-repeat;
+}
+/* Three marks wide: the settled colour, then a mark's width of water deepening behind the foam at the front, then
+   nothing. It starts with the empty third behind the letters and slides until the settled third is. */
+.logo i {
+  display: block;
+  width: 300%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--logo-deep) calc(100% / 3),
+    var(--logo-wave) 48%,
+    var(--logo-foam) 59% 65.3%,
+    transparent calc(200% / 3)
+  );
+  /* Fast in, then slowing, but still moving as the last of the wave leaves: a curve that ends at rest would crawl off the y. */
+  animation: logo-pass 1000ms cubic-bezier(0.25, 0.5, 0.5, 0.9)
+    calc(120ms + var(--logo-delay, 0ms)) backwards;
+}
+/* The same pass, blurred and carrying only its bright part, so the glow travels with the front and leaves with it.
+   The shadow adds a wider, fainter bloom around that. */
+.logo-glow {
+  position: absolute;
+  inset: 0;
+  opacity: var(--logo-bloom);
+  filter: blur(calc(var(--logo-h) * 0.21))
+    drop-shadow(0 0 calc(var(--logo-h) * 0.37) rgb(var(--logo-glow) / 0.55));
+}
+.logo-glow i {
+  background: linear-gradient(
+    90deg,
+    transparent 36%,
+    rgb(var(--logo-glow) / 0.55) 46%,
+    var(--logo-wave) 56%,
+    var(--logo-foam) 65.3%,
+    transparent calc(200% / 3)
+  );
+}
+/* The mark does not stay lit: a strip in the surrounding text colour follows the wave across and covers it. It waits
+   until the front has left the last letter, so the whole mark is seen in water before it settles. */
+.logo .logo-ink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 250%;
+  background: linear-gradient(90deg, currentColor 40%, transparent 60%);
+  animation: logo-cool 700ms cubic-bezier(0.3, 0.4, 0.5, 0.875)
+    calc(720ms + var(--logo-delay, 0ms)) backwards;
+}
+/* What the wave leaves behind: a blurred copy of the mark in teal. It is wiped in after the front, so it is already
+   under the letters when the ink covers them, and it fades slowly once they have settled. */
+.logo-halo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  filter: blur(calc(var(--logo-h) * 0.3));
+  animation: logo-afterglow 2600ms cubic-bezier(0.15, 0.55, 0.3, 1)
+    calc(1150ms + var(--logo-delay, 0ms)) backwards;
+}
+.logo-halo i {
+  width: 250%;
+  background: linear-gradient(90deg, var(--logo-deep) 40%, transparent 60%);
+  animation: logo-cool 900ms cubic-bezier(0.3, 0.4, 0.5, 0.875)
+    calc(260ms + var(--logo-delay, 0ms)) backwards;
+}
+/* A mark that is not on screen yet is held at its start, which is empty, and let go when it is. */
+.logo .logo-halo,
+.logo .logo-shape i {
+  animation-play-state: var(--logo-play, running);
+}
+@keyframes logo-pass {
+  from {
+    transform: translateX(calc(-200% / 3));
+  }
+}
+@keyframes logo-cool {
+  from {
+    transform: translateX(-60%);
+  }
+}
+@keyframes logo-afterglow {
+  from {
+    opacity: calc(0.9 * var(--logo-bloom));
+  }
+}
+/* Print ignores the mask, which would leave the bare strip and its glow on the page. */
+@media print {
+  .logo {
+    visibility: hidden;
+  }
+}

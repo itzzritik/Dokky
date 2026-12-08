@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeProvider } from "next-themes";
 import { Tabbing } from "@/components/tabbing";
 import "./globals.css";
 
@@ -18,12 +19,16 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      className={`${geist.variable} ${geistMono.variable} font-sans`}
+      className={`${geist.variable} ${geistMono.variable} scroll-smooth font-sans antialiased`}
+      // Lets Next jump straight to the top on route changes; in-page anchor links still scroll smoothly.
+      data-scroll-behavior="smooth"
       lang="en"
       suppressHydrationWarning
     >
       <body>
-        {children}
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          {children}
+        </ThemeProvider>
         <Tabbing />
       </body>
     </html>

@@ -1,0 +1,670 @@
+/* Docs and security pages. Builds on site.css. */
+
+.hero[data-page] {
+  padding-top: calc(var(--header-h) + clamp(3.5rem, 9vw, 8.25rem));
+  padding-bottom: clamp(3.5rem, 7vw, 6.5rem);
+}
+.hero[data-page] .hero-sub {
+  max-width: 39rem;
+  font-size: clamp(1.05rem, 1.35vw, 1.1875rem);
+  line-height: 1.45;
+  color: var(--prose);
+}
+.hero[data-page] .hero-cta {
+  margin-top: 2.5rem;
+}
+
+/* ---------- docs layout ---------- */
+
+.docs {
+  position: relative;
+  padding-block: clamp(3rem, 5vw, 4.5rem) clamp(5rem, 8vw, 8rem);
+}
+.docs-grid {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: clamp(2.5rem, 7vw, 7rem);
+  align-items: start;
+}
+.toc {
+  position: sticky;
+  top: calc(var(--header-h) + 2rem);
+}
+.toc > .lp-label {
+  display: block;
+  margin-bottom: 1rem;
+}
+.toc ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.toc a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0.72rem 0;
+  font-family: var(--label);
+  font-size: 0.875rem;
+  color: var(--muted);
+  -webkit-text-stroke: var(--label-stroke);
+  text-transform: uppercase;
+  letter-spacing: 0;
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule);
+  transition:
+    color 0.2s,
+    padding-left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toc a::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  content: "";
+  background: var(--tide);
+  transform: translateY(-50%) scale(0);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toc a:is(:hover, :focus-visible, [aria-current]) {
+  padding-left: 1.125rem;
+  color: var(--ink);
+}
+.toc a:is(:hover, :focus-visible, [aria-current])::before {
+  transform: translateY(-50%) scale(1);
+}
+
+/* ---------- article ---------- */
+
+.doc {
+  min-width: 0;
+  max-width: 46rem;
+}
+.doc > section {
+  scroll-margin-top: calc(var(--header-h) + 2rem);
+}
+.doc > section + section {
+  padding-top: clamp(3.5rem, 6vw, 5rem);
+  margin-top: clamp(3.5rem, 6vw, 5rem);
+  background:
+    repeating-linear-gradient(90deg, var(--soft) 0 6px, transparent 6px 10px)
+    left top / 100% 1px no-repeat;
+}
+.doc h2 {
+  margin: 0 0 1.4rem;
+  font-family: var(--display);
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.doc h3 {
+  margin: 2.75rem 0 0.8rem;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.doc p,
+.doc li {
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: var(--prose);
+}
+.doc p {
+  max-width: 41rem;
+  margin: 0 0 1.1rem;
+}
+.doc :is(p, li, td) a {
+  color: var(--tide-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--tide-ink) 45%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+.doc :is(p, li, td) a:is(:hover, :focus-visible) {
+  text-decoration-color: var(--tide-ink);
+}
+.doc :is(p, li, td) code {
+  padding: 0.1em 0.36em;
+  font-family: var(--code);
+  font-size: 0.86em;
+  color: var(--ink);
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid var(--rule);
+}
+.doc :is(ul, ol) {
+  max-width: 41rem;
+  padding: 0;
+  margin: 0 0 1.4rem;
+  list-style: none;
+}
+.doc :is(ul, ol) > li {
+  position: relative;
+  padding-left: 2rem;
+}
+.doc :is(ul, ol) > li + li {
+  margin-top: 0.6rem;
+}
+.doc ul > li::before {
+  position: absolute;
+  top: 0.62em;
+  left: 0.25rem;
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--soft);
+}
+.doc ol {
+  counter-reset: step;
+}
+.doc ol > li {
+  counter-increment: step;
+}
+.doc ol > li::before {
+  position: absolute;
+  top: 0.32em;
+  left: 0;
+  font-family: var(--label);
+  font-size: 0.8125rem;
+  color: var(--tide-ink);
+  -webkit-text-stroke: var(--label-stroke);
+  content: counter(step, decimal-leading-zero);
+}
+
+/* ---------- terminal block ---------- */
+
+.term {
+  margin: 1.6rem 0;
+  font-family: var(--code);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #e8eff0;
+  background: var(--term-bg);
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+}
+.term-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem 0.5rem 1.1rem;
+  font-family: var(--label);
+  font-size: 0.875rem;
+  color: var(--term-muted);
+  -webkit-text-stroke: var(--label-stroke);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  background: var(--term-bar);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.term-bar button {
+  box-sizing: content-box;
+  min-width: calc(6ch + 0.12em);
+  padding: 0.3rem 0.875rem;
+  font: inherit;
+  color: #94a1a4;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.term-bar button:is(:hover, :focus-visible) {
+  color: #e8eff0;
+  border-color: rgb(255 255 255 / 0.3);
+}
+.term-bar button[data-done] {
+  color: #22b8cc;
+}
+.lp .term :focus-visible {
+  outline-color: #22b8cc;
+  outline-offset: 2px;
+}
+.term pre {
+  padding: 1rem 1.1rem 1.15rem;
+  margin: 0;
+  overflow-x: auto;
+  font: inherit;
+}
+.term-line {
+  display: block;
+  min-height: 1.65em;
+}
+.term .p {
+  color: #69757a;
+}
+.term .o {
+  color: #94a1a4;
+}
+
+/* ---------- callout, tables ---------- */
+
+.callout {
+  position: relative;
+  max-width: 41rem;
+  padding: 1.2rem 1.4rem 1.3rem;
+  margin: 1.8rem 0;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid var(--rule);
+}
+.callout::before,
+.callout::after {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  content: "";
+  border: solid var(--tide);
+}
+.callout::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+.callout::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 1px 1px 0;
+}
+.callout .lp-label {
+  display: flex;
+  gap: 0.9em;
+  align-items: center;
+  margin-bottom: 0.55rem;
+  color: var(--tide-ink);
+}
+.callout .lp-label::before {
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--tide);
+}
+.doc .callout p {
+  font-size: 1.0625rem;
+}
+.callout p:last-child {
+  margin-bottom: 0;
+}
+.table-wrap {
+  margin: 1.6rem 0;
+  overflow-x: auto;
+}
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.doc th {
+  padding: 0 1.5rem 0.7rem 0;
+  font-family: var(--label);
+  font-size: 0.875rem;
+  color: var(--muted);
+  -webkit-text-stroke: var(--label-stroke);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.doc td {
+  padding: 0.85rem 1.5rem 0.85rem 0;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  vertical-align: top;
+  color: var(--prose);
+  border-bottom: 1px solid var(--rule);
+}
+.doc td:first-child {
+  width: 1%;
+  font-family: var(--code);
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.doc :is(th, td):last-child {
+  padding-right: 0;
+}
+
+/* ---------- security: key chain ---------- */
+
+.chain {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  margin: clamp(2.5rem, 4vw, 3.5rem) 0 0;
+  list-style: none;
+  border-block: 1px solid var(--rule);
+}
+.chain > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 1.75rem 1.75rem;
+}
+.chain > li:first-child {
+  padding-left: 0;
+}
+.chain > li + li {
+  border-left: 1px solid var(--rule);
+}
+/* Each step hands its key to the next: a teal block sits on the seam between them. */
+.chain > li + li::before {
+  position: absolute;
+  top: 2.3rem;
+  left: -4.5px;
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--tide);
+}
+.chain .lp-label i {
+  margin-right: 1.1em;
+  font-style: normal;
+  color: var(--tide-ink);
+}
+.chain h3 {
+  margin: 1.1rem 0 0.7rem;
+  font-family: var(--display);
+  font-size: clamp(1.3rem, 1.9vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.chain p {
+  flex: 1;
+  margin: 0 0 1.6rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--prose);
+}
+.chain dl {
+  padding-top: 1rem;
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+.chain dt {
+  font-family: var(--label);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  -webkit-text-stroke: var(--label-stroke);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.chain dd {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+/* ---------- security: specs ---------- */
+
+.specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+  margin: clamp(2.5rem, 4vw, 3.5rem) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.specs > li {
+  padding: 2rem 1.75rem 2.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.specs > li:nth-child(3n + 1) {
+  padding-left: 0;
+}
+.specs > li:not(:nth-child(3n + 1)) {
+  border-left: 1px solid var(--rule);
+}
+.specs b {
+  display: block;
+  margin: 0.9rem 0 0.6rem;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+.specs p {
+  max-width: 22rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--prose);
+}
+
+/* ---------- security: threat list and ledger ---------- */
+
+.threats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  gap: 2.5rem clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  margin-top: clamp(2.5rem, 4vw, 3.5rem);
+}
+.acc {
+  border-top: 1px solid var(--ink);
+}
+.acc details {
+  border-bottom: 1px solid var(--rule);
+}
+.acc summary {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.6rem 0;
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 2.3vw, 2.125rem);
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--muted);
+  letter-spacing: -0.025em;
+  cursor: pointer;
+  list-style: none;
+  transition: color 0.2s;
+}
+.acc summary::-webkit-details-marker {
+  display: none;
+}
+.acc summary:is(:hover, :focus-visible),
+.acc details[open] summary {
+  color: var(--ink);
+}
+/* Plus that folds to a minus. */
+.acc summary i {
+  position: relative;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+.acc summary i::before,
+.acc summary i::after {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 15px;
+  height: 1.5px;
+  content: "";
+  background: currentColor;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.acc summary i::after {
+  transform: rotate(90deg);
+}
+.acc details[open] summary i {
+  color: var(--tide);
+}
+.acc details[open] summary i::after {
+  transform: none;
+}
+.acc details p {
+  max-width: 36rem;
+  padding-bottom: 1.75rem;
+  margin: -0.35rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--prose);
+}
+.ledger {
+  position: sticky;
+  top: calc(var(--header-h) + 2rem);
+  font-family: var(--code);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #e8eff0;
+  background: var(--term-bg);
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+}
+.ledger-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 14px 18px;
+  background: var(--term-bar);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.ledger-bar i {
+  width: 11px;
+  height: 11px;
+  background: var(--term-soft);
+  border-radius: 50%;
+}
+.ledger-bar span {
+  flex: 1;
+  padding-right: 49px;
+  color: var(--term-soft);
+  text-align: center;
+  letter-spacing: 0.06em;
+}
+.ledger section {
+  padding: 1.25rem 1.4rem 1.4rem;
+}
+.ledger section + section {
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.ledger h3 {
+  display: flex;
+  gap: 0.9em;
+  align-items: center;
+  margin: 0 0 0.9rem;
+  font-family: var(--label);
+  font-size: 0.875rem;
+  color: #94a1a4;
+  -webkit-text-stroke: var(--label-stroke);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ledger h3::before {
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: #5a6568;
+}
+.ledger section[data-local] h3::before {
+  background: #22b8cc;
+}
+.ledger ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ledger li {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: space-between;
+  padding-block: 0.42rem;
+}
+.ledger li + li {
+  border-top: 1px dashed rgb(255 255 255 / 0.09);
+}
+.ledger li span:last-child {
+  flex: none;
+  color: #6ed69a;
+}
+.ledger section:not([data-local]) li span:last-child {
+  color: #94a1a4;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1000px) {
+  .docs-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toc {
+    position: static;
+  }
+  .toc ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    column-gap: 1.5rem;
+  }
+  .chain {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chain > li {
+    padding-left: 1.5rem;
+  }
+  .chain > li:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .chain > li:nth-child(odd)::before {
+    display: none;
+  }
+  .chain > li:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
+  }
+  .specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .specs > li:nth-child(n) {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--rule);
+  }
+  .specs > li:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .threats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .chain,
+  .specs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chain > li:nth-child(n),
+  .specs > li:nth-child(n) {
+    padding-inline: 0;
+    border-left: 0;
+  }
+  .chain > li + li {
+    border-top: 1px solid var(--rule);
+  }
+  .chain > li::before {
+    display: none;
+  }
+  .doc p,
+  .doc li {
+    font-size: 1.0625rem;
+  }
+  .doc td:first-child {
+    white-space: normal;
+  }
+}
