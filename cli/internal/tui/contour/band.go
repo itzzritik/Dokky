@@ -6,14 +6,15 @@ import (
 	"github.com/itzzritik/dokky/cli/internal/tui/ui"
 )
 
-// Theme builds the map from dokky's palette: deep teal lines brightening to mint on dark, soft to deep teal on light.
+// Theme builds the map from dokky's palette: quiet sea-glass dots on dark, soft teal on light.
 // It is the only tie to the app, so the map stays portable
 func Theme(p *ui.Palette) Palette {
 	r := p.Ramp
 	if p.Dark {
-		return Palette{Bg: p.Bg, Lo: r[1], Hi: ui.Mix(r[4], r[5], .45), Tint: ui.Mix(p.Bg, r[0], .55)}
+		hi := ui.Mix(p.Bg, ui.Mix(p.Text, r[4], .55), .8)
+		return Palette{Bg: p.Bg, Lo: ui.Mix(p.Bg, hi, .6), Hi: hi}
 	}
-	return Palette{Bg: p.Bg, Lo: ui.Mix(r[1], r[2], .45), Hi: r[5], Tint: ui.Mix(p.Bg, r[0], .5)}
+	return Palette{Bg: p.Bg, Lo: ui.Mix(p.Bg, r[3], .35), Hi: ui.Mix(p.Bg, r[4], .8)}
 }
 
 // band fits the map to the stage under the gate's card, following palette changes and reduced motion
@@ -44,5 +45,3 @@ func (b *band) Lines() []string {
 	b.sync()
 	return Render(b.m)
 }
-
-func (b *band) Particles(int) []ui.Particle { return nil }

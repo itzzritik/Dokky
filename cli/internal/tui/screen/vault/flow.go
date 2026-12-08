@@ -187,7 +187,10 @@ func (f *Flow) Actions(st *core.State) []core.Action {
 	case len(f.forms) > 1:
 		acts = append(acts, core.Action{Key: "esc", Label: "back"})
 	case f.exit == exitQuit:
-		acts = append(acts, core.Action{Key: "esc", Label: "quit"})
+		// the lock screen hides it; esc still quits
+		if _, ok := f.top().(*unlock); !ok {
+			acts = append(acts, core.Action{Key: "esc", Label: "quit"})
+		}
 	case f.exit == exitClose || f.exit == exitSignIn:
 		acts = append(acts, core.Action{Key: "esc", Label: "cancel"})
 	}

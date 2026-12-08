@@ -13,6 +13,7 @@ type Palette struct {
 	Accent, OnAccent, Kelp, Buoy, Coral                            color.Color
 	Ramp                                                           [6]color.Color
 	Dark                                                           bool
+	flat                                                           *Palette
 }
 
 type base struct {
@@ -27,6 +28,7 @@ var (
 	mu     sync.RWMutex
 	termBg color.Color
 	pal    = build(darkBase, nil)
+	flat   bool
 )
 
 func hex(s string) color.Color { return lipgloss.Color(s) }
@@ -49,6 +51,9 @@ func build(b base, bg color.Color) *Palette {
 		p.Window = m(.045)
 	}
 	p.Field = Mix(p.Window, p.Text, .055)
+	f := *p
+	f.Window = p.Bg
+	p.flat = &f
 	return p
 }
 
@@ -75,7 +80,22 @@ func SetTerminal(bg color.Color) {
 func P() *Palette {
 	mu.RLock()
 	defer mu.RUnlock()
+	if flat {
+		return pal.flat
+	}
 	return pal
+}
+
+// Flat paints windows on the screen colour until the returned func runs
+func Flat() func() {
+	mu.Lock()
+	flat = true
+	mu.Unlock()
+	return func() {
+		mu.Lock()
+		flat = false
+		mu.Unlock()
+	}
 }
 
 func Mix(a, b color.Color, t float64) color.Color {

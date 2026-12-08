@@ -1,5 +1,5 @@
 // Package contour draws a topographic map whose terrain slowly breathes: fine contour lines in braille dots that
-// drift, merge and split, every fourth line brighter, over a faint tint of the land's height
+// drift, merge and split, every fourth line brighter, fading out toward the middle where the card sits
 package contour
 
 import (
@@ -11,11 +11,11 @@ import (
 const (
 	levels = 9.0  // contour lines across the height range
 	thick  = .34  // how far from a level, in steps of the slope, a dot still counts as on the line
-	fps    = 20.0 // Step is one frame at this rate
+	fps    = 10.0 // Step is one frame at this rate
 )
 
-// Palette is what the map is drawn in: the screen behind it, the faint and strong line colours and the land's tint
-type Palette struct{ Bg, Lo, Hi, Tint color.Color }
+// Palette is what the map is drawn in: the screen behind it and the faint and strong line colours
+type Palette struct{ Bg, Lo, Hi color.Color }
 
 type rgb struct{ r, g, b float64 }
 
@@ -37,12 +37,13 @@ func smooth(a, b, x float64) float64 { t := clamp((x - a) / (b - a)); return t *
 
 // Map is the animated band, w cells wide and rows tall; each cell holds 2 by 4 braille dots
 type Map struct {
-	w, rows          int
-	t                float64
-	still            bool
-	bg, lo, hi, tint rgb
-	field            []float64
-	buf              []byte
+	w, rows    int
+	t          float64
+	still      bool
+	bg, lo, hi rgb
+	field      []float64
+	buf        []byte
+	lines      []string
 }
 
 // New makes a map w cells by rows; nil when either is not positive
@@ -54,13 +55,14 @@ func NewAt(w, rows int, t float64) *Map {
 		return nil
 	}
 	m := &Map{w: w, rows: rows, t: t, field: make([]float64, w*2*rows*4)}
-	m.SetPalette(Palette{Bg: color.Black, Lo: color.RGBA{0x0A, 0x4E, 0x66, 255}, Hi: color.RGBA{0x9F, 0xF2, 0xEA, 255}, Tint: color.RGBA{0x04, 0x16, 0x1D, 255}})
+	m.SetPalette(Palette{Bg: color.Black, Lo: color.RGBA{0x0A, 0x4E, 0x66, 255}, Hi: color.RGBA{0x9F, 0xF2, 0xEA, 255}})
 	return m
 }
 
 func (m *Map) SetPalette(p Palette) {
 	if m != nil {
-		m.bg, m.lo, m.hi, m.tint = toRGB(p.Bg), toRGB(p.Lo), toRGB(p.Hi), toRGB(p.Tint)
+		m.bg, m.lo, m.hi = toRGB(p.Bg), toRGB(p.Lo), toRGB(p.Hi)
+		m.lines = nil
 	}
 }
 
@@ -82,6 +84,7 @@ func (m *Map) Size() (int, int) {
 func (m *Map) Step() {
 	if m != nil && !m.still {
 		m.t += 1 / fps
+		m.lines = nil
 	}
 }
 
@@ -92,6 +95,9 @@ var bit = [2][4]uint8{{0x01, 0x02, 0x04, 0x40}, {0x08, 0x10, 0x20, 0x80}}
 func Render(m *Map) []string {
 	if m == nil {
 		return nil
+	}
+	if m.lines != nil {
+		return m.lines
 	}
 	W, H := m.w*2, m.rows*4
 	z := m.t * .045
@@ -104,12 +110,12 @@ func Render(m *Map) []string {
 	lines := make([]string, m.rows)
 	for cy := 0; cy < m.rows; cy++ {
 		start := len(b)
-		var lastFg, lastBg rgb
+		var lastFg rgb
 		first := true
 		for cx := 0; cx < m.w; cx++ {
-			bg := mix(m.bg, m.tint, smooth(0, 5, float64(cy))*(.5+.5*m.field[cy*4*W+cx*2]))
 			var bits uint8
-			fg, best := bg, -1.0
+			var fg rgb
+			best := -1.0
 			for dy := 0; dy < 4; dy++ {
 				for dx := 0; dx < 2; dx++ {
 					c, k, ok := m.line(cx*2+dx, cy*4+dy, W, H)
@@ -122,25 +128,21 @@ func Render(m *Map) []string {
 					}
 				}
 			}
-			if first || bg != lastBg {
-				b = appendSGR(b, 48, bg)
-				lastBg = bg
-			}
 			if bits == 0 {
 				b = append(b, ' ')
-			} else {
-				if first || fg != lastFg {
-					b = appendSGR(b, 38, fg)
-					lastFg = fg
-				}
-				b = append(b, string(rune(0x2800+int(bits)))...)
+				continue
 			}
-			first = false
+			if first || fg != lastFg {
+				b = appendSGR(b, 38, fg)
+				lastFg, first = fg, false
+			}
+			b = append(b, string(rune(0x2800+int(bits)))...)
 		}
 		b = append(b, "\x1b[0m"...)
 		lines[cy] = string(b[start:])
 	}
 	m.buf = b
+	m.lines = lines
 	return lines
 }
 
@@ -164,7 +166,13 @@ func (m *Map) line(x, y, W, H int) (rgb, float64, bool) {
 	if major {
 		c, strength, reach = mix(c, m.hi, .55), 1, k+1
 	}
-	return mix(m.bg, c, smooth(0, 10, float64(y))*strength), reach, true
+	return mix(m.bg, c, m.edge(x, y, W, H)*strength), reach, true
+}
+
+// faint in the middle, full at the edges
+func (m *Map) edge(x, y, W, H int) float64 {
+	dx, dy := float64(2*x-W)/float64(W), float64(2*y-H)/float64(H)
+	return .16 + .84*smooth(.25, 1.05, math.Hypot(dx, dy))
 }
 
 func appendSGR(b []byte, kind int, c rgb) []byte {

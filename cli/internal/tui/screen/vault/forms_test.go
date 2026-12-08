@@ -195,6 +195,9 @@ func TestUnlockStartsSystemAuth(t *testing.T) {
 	key(f, st, "enter")
 	require.True(t, u.system, "enter on the empty field asks for Touch ID again")
 	key(f, st, "esc")
+	key(f, st, "tab")
+	require.True(t, u.system, "and so does tab")
+	key(f, st, "esc")
 
 	typed(f, st, "secret")
 	key(f, st, "enter")
@@ -238,6 +241,13 @@ func TestForgotPassword(t *testing.T) {
 	st := newState()
 	st.Snap.Vault.State = api.VaultLocked
 	f := Unlock(st, false, true)
+	u := f.top().(*unlock)
+	key(f, st, "down")
+	require.Equal(t, "btn:unlock", u.at, "Forgot password hides until a password was wrong")
+	key(f, st, "up")
+	typed(f, st, "nope")
+	key(f, st, "enter")
+	f.Update(core.Reply{Req: u.req, Err: coded(api.ErrWrongPassword, "wrong")}, st)
 	key(f, st, "down")
 	require.False(t, f.top().typing(), "the link has focus")
 	key(f, st, "enter")
