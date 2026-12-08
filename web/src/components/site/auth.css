@@ -1,0 +1,687 @@
+/* Sign-in: a paper pane that makes the pitch, and a dark panel that holds the card. */
+
+.auth-split {
+  --a-fg: var(--ink);
+  --a-fg2: #283033;
+  --a-muted: #5f6b6f;
+  --a-bg: var(--paper);
+  --a-bg2: var(--surface);
+  --a-rail: color-mix(in srgb, var(--a-fg) 12%, transparent);
+  --a-rail-mark: color-mix(in srgb, var(--a-fg) 34%, transparent);
+  --a-rail-dash: repeating-linear-gradient(
+    90deg,
+    var(--a-rail) 0 4px,
+    transparent 4px 7px
+  );
+  --auth-margin: clamp(0px, 4.6vw, 82px);
+  --auth-gutter: clamp(20px, 3.2vw, 56px);
+  --auth-inset: clamp(20px, 2.4vw, 40px);
+  --auth-head-h: 75px;
+  --auth-body-w: 640px;
+  --auth-top: clamp(40px, (100dvh - 2 * var(--auth-head-h) - 640px) / 2, 240px);
+  --auth-panel: #0e1619;
+  --auth-panel-edge: #eef3f41a;
+  --auth-panel-rail: #eef3f41f;
+  --auth-art-ink: #eef3f4;
+  --auth-art-dose: 0.16;
+  --auth-spot-dose: 0.06;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
+  height: 100dvh;
+  min-height: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--a-bg);
+}
+:root.dark .auth-split {
+  --a-fg2: #dbe3e5;
+  --a-muted: #929ea1;
+}
+/* The panel and the terminal stay dark in both themes. */
+.auth-brand,
+.auth-term {
+  --a-fg: #eef3f4;
+  --a-fg2: #dbe3e5;
+  --a-muted: #929ea1;
+  --a-bg: #06090a;
+  --a-bg2: #0b0f10;
+  --a-rail: color-mix(in srgb, var(--a-fg) 12%, transparent);
+  --a-rail-mark: color-mix(in srgb, var(--a-fg) 34%, transparent);
+  --a-rail-dash: repeating-linear-gradient(
+    90deg,
+    var(--a-rail) 0 4px,
+    transparent 4px 7px
+  );
+  color-scheme: dark;
+}
+
+:root:has(.auth-split) body::after {
+  animation: auth-grain 0.6s step-end infinite;
+}
+@keyframes auth-grain {
+  0%,
+  to {
+    background-position: 0 0;
+  }
+  12.5% {
+    background-position: -37px -91px;
+  }
+  25% {
+    background-position: -113px -22px;
+  }
+  37.5% {
+    background-position: -64px -149px;
+  }
+  50% {
+    background-position: -151px -58px;
+  }
+  62.5% {
+    background-position: -18px -127px;
+  }
+  75% {
+    background-position: -96px -171px;
+  }
+  87.5% {
+    background-position: -140px -9px;
+  }
+}
+
+/* ---------- frame ---------- */
+
+.auth-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.auth-frame::before,
+.auth-frame::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--auth-gutter);
+  content: "";
+  background:
+    linear-gradient(var(--a-rail), var(--a-rail)) left / 1px 100% no-repeat,
+    linear-gradient(var(--a-rail), var(--a-rail)) right / 1px 100% no-repeat,
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 7.485px,
+      var(--a-rail) 7.485px 8.485px
+    )
+    0 0 / 12px 12px;
+}
+.auth-frame::before {
+  left: var(--auth-margin);
+}
+.auth-frame::after {
+  --a-rail: var(--auth-panel-rail);
+  right: var(--auth-margin);
+}
+.auth-frame-seam {
+  --m: var(--a-rail-mark);
+  --tick-h: 9px 1px no-repeat;
+  --tick-v: 1px 9px no-repeat;
+  position: absolute;
+  top: calc(var(--auth-head-h) - 4px);
+  right: 0;
+  left: 0;
+  height: 9px;
+  background:
+    linear-gradient(var(--m), var(--m)) calc(var(--auth-margin) - 4px) 4px /
+    var(--tick-h),
+    linear-gradient(var(--m), var(--m)) var(--auth-margin) 0 / var(--tick-v),
+    linear-gradient(var(--m), var(--m))
+    calc(var(--auth-margin) + var(--auth-gutter) - 5px) 4px / var(--tick-h),
+    linear-gradient(var(--m), var(--m))
+    calc(var(--auth-margin) + var(--auth-gutter) - 1px) 0 / var(--tick-v),
+    linear-gradient(var(--m), var(--m)) right
+    calc(var(--auth-margin) + var(--auth-gutter) - 5px) top 4px / var(--tick-h),
+    linear-gradient(var(--m), var(--m)) right
+    calc(var(--auth-margin) + var(--auth-gutter) - 1px) top 0 / var(--tick-v),
+    linear-gradient(var(--m), var(--m)) right calc(var(--auth-margin) - 4px) top
+    4px / var(--tick-h),
+    linear-gradient(var(--m), var(--m)) right var(--auth-margin) top 0 /
+    var(--tick-v),
+    var(--a-rail-dash) 0 4px / 100% 1px no-repeat;
+}
+.auth-frame-seam[data-edge="foot"] {
+  top: auto;
+  bottom: calc(var(--auth-head-h) - 5px);
+}
+
+/* ---------- pane ---------- */
+
+.auth-pane {
+  --auth-pad-right: clamp(24px, 3vw, 44px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--auth-pad-right) 0
+    calc(var(--auth-margin) + var(--auth-gutter) + var(--auth-inset));
+  isolation: isolate;
+}
+/* A key that follows the pointer across the pane, cut out of the accent colour. */
+.auth-pane-spot {
+  --spot-size: 180px;
+  --spot-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -4 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h4v1h-4zM1 1h6v1h-6zM0 2h3v1h-3zM5 2h3v1h-3zM0 3h2v2h-2zM6 3h10v2h-10zM0 5h3v1h-3zM5 5h3v1h-3zM11 5h2v2h-2zM14 5h2v2h-2zM1 6h6v1h-6zM2 7h4v1h-4z'/%3E%3C/svg%3E");
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--tide);
+  opacity: 0;
+  mask:
+    var(--spot-mark) calc(var(--spot-x, -999px) - var(--spot-size) / 2)
+    calc(var(--spot-y, -999px) - var(--spot-size) / 2) / var(--spot-size)
+    var(--spot-size) no-repeat;
+  transition: opacity 0.5s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .auth-pane[data-spot] .auth-pane-spot {
+    opacity: var(--auth-spot-dose);
+  }
+}
+.auth-head {
+  display: flex;
+  align-items: center;
+  height: var(--auth-head-h);
+}
+.auth-logo {
+  display: inline-flex;
+  color: var(--a-fg);
+}
+.auth-pane-center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  max-width: var(--auth-body-w);
+  min-height: 0;
+  padding: var(--auth-top) 0 clamp(40px, 7vh, 64px);
+}
+.auth-headline {
+  margin: 0;
+  font-family: var(--font-sans), var(--display);
+  font-size: clamp(31.5px, 3.55vw, 57.4px);
+  font-weight: 700;
+  line-height: 0.94;
+  color: var(--a-fg);
+  text-transform: uppercase;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.auth-sub {
+  max-width: 46ch;
+  margin: 20px 0 0;
+  font-family: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--a-fg) 72%, transparent);
+}
+
+/* ---------- terminal ---------- */
+
+.auth-term {
+  display: flex;
+  flex-direction: column;
+  min-height: 126px;
+  margin: clamp(36px, 6vh, 56px) 0 0;
+  container-type: inline-size;
+  overflow: hidden;
+  font-weight: 400;
+  background: var(--a-bg2);
+  border: 1px solid var(--a-rail);
+}
+.auth-term-bar {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--auth-panel);
+  border-bottom: 1px solid var(--a-rail);
+}
+.auth-term-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  background: color-mix(in srgb, var(--a-fg) 22%, transparent);
+  border-radius: 50%;
+}
+.auth-term-title {
+  flex: 1;
+  padding-right: 46px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--code);
+  font-size: 13px;
+  color: var(--a-muted);
+  text-align: center;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.auth-term-body {
+  --auth-term-h: clamp(240px, 40vh, 420px);
+  height: var(--auth-term-h);
+  min-height: 0;
+  padding: 10px 16px 14px;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--code);
+  font-size: min(13px, (100cqw - 32px) / 34.6);
+  line-height: 1.55;
+  color: var(--a-fg2);
+  white-space: pre-wrap;
+}
+/* Room below the last line, so the transcript can scroll it to the top of the box. */
+.auth-term-body::after {
+  display: block;
+  height: var(--auth-term-h);
+  content: "";
+}
+.auth-term-line {
+  display: block;
+  min-height: 1.55em;
+}
+.auth-term-prompt,
+.auth-term-dim {
+  color: var(--a-muted);
+}
+.auth-term-cmd {
+  color: var(--a-fg);
+}
+.auth-term-cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--a-fg);
+  animation: auth-blink 1.1s step-end infinite;
+}
+@keyframes auth-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.auth-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--auth-body-w);
+  min-height: var(--auth-head-h);
+  font-family: var(--code);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--a-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.auth-foot-links {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+.auth-foot-links a {
+  color: var(--a-muted);
+  transition: color 0.15s ease;
+}
+.auth-foot-links a:is(:hover, :focus-visible) {
+  color: var(--a-fg);
+}
+
+/* ---------- panel ---------- */
+
+.auth-brand {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: calc(var(--auth-head-h) + 41px)
+    calc(var(--auth-margin) + var(--auth-gutter))
+    calc(var(--auth-head-h) + 40px) 0;
+  overflow: hidden;
+  background: var(--auth-panel);
+  border-left: 1px solid var(--auth-panel-edge);
+}
+.auth-brand-art {
+  position: absolute;
+  top: calc(var(--auth-head-h) + 1px);
+  right: calc(var(--auth-margin) + var(--auth-gutter));
+  bottom: var(--auth-head-h);
+  left: 0;
+  overflow: hidden;
+  color: var(--auth-art-ink);
+  opacity: var(--auth-art-dose);
+  animation: auth-art-in 1.6s cubic-bezier(0.76, 0, 0.24, 1) 0.2s both;
+}
+.auth-brand-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes auth-art-in {
+  0% {
+    opacity: 0;
+  }
+}
+
+/* ---------- card ---------- */
+
+.auth-card {
+  --auth-ink: #03161c;
+  --a-fg: var(--auth-ink);
+  --a-fg2: color-mix(in srgb, var(--auth-ink) 88%, var(--tide));
+  --a-muted: color-mix(in srgb, var(--auth-ink) 72%, var(--tide));
+  --a-bg: var(--tide);
+  --a-border: color-mix(in srgb, var(--auth-ink) 45%, transparent);
+  --a-rail: color-mix(in srgb, var(--auth-ink) 28%, transparent);
+  --a-rail-dash: repeating-linear-gradient(
+    90deg,
+    var(--a-rail) 0 4px,
+    transparent 4px 7px
+  );
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100% - 2 * var(--auth-inset));
+  padding: clamp(24px, 2.6vw, 40px);
+  color: var(--a-fg);
+  color-scheme: light;
+  background: var(--tide);
+}
+.auth-card::before {
+  --m: var(--a-rail-mark);
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(var(--m), var(--m)) left 0 top 4px / 9px 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) left 4px top 0 / 1px 9px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 0 top 4px / 9px 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 4px top 0 / 1px 9px no-repeat,
+    linear-gradient(var(--m), var(--m)) left 0 bottom 4px / 9px 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) left 4px bottom 0 / 1px 9px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 0 bottom 4px / 9px 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 4px bottom 0 / 1px 9px no-repeat;
+}
+.lp .auth-card :focus-visible {
+  outline-color: var(--auth-ink);
+}
+.auth-card .auth-sub {
+  margin-top: 0;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 28px;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-micro {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  font-family: var(--code);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--a-fg2);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.auth-micro::before {
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--a-fg);
+}
+.auth-value {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--code);
+  font-size: 14px;
+  color: var(--a-fg2);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--a-fg) 3%, var(--tide));
+  border: 1px solid var(--a-border);
+}
+.auth-value[data-code] {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--a-fg);
+  letter-spacing: 0.18em;
+}
+/* The device asking to join, as the terminal reported it. */
+.auth-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 18px;
+  padding: 14px 18px;
+  margin: 0;
+  font-family: var(--code);
+  font-size: 14px;
+  background: color-mix(in srgb, var(--a-fg) 3%, var(--tide));
+  border: 1px solid var(--a-border);
+}
+.auth-facts dt {
+  font-size: 13px;
+  color: var(--a-fg2);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.auth-facts dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--a-fg);
+  white-space: nowrap;
+}
+.auth-field-hint {
+  font-family: var(--text);
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--a-muted);
+}
+.auth-problem {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-top: 28px;
+  background: var(--auth-ink);
+  border: 1px solid var(--auth-ink);
+}
+.auth-problem svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--tide);
+}
+.auth-problem p {
+  margin: 0;
+  font-family: var(--text);
+  font-weight: 500;
+  color: var(--auth-art-ink);
+  overflow-wrap: anywhere;
+}
+.auth-problem p + p {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.78;
+}
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 28px;
+}
+.auth-btn {
+  --bracket: color-mix(in srgb, var(--auth-ink) 55%, transparent);
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  padding: 0 48px;
+  font-family: var(--code);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tide);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  background: var(--auth-ink);
+  border: 1px solid var(--auth-ink);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+button.auth-btn {
+  cursor: pointer;
+}
+.auth-btn:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--auth-ink) 86%, var(--tide));
+}
+.auth-btn[data-kind="outline"] {
+  color: var(--auth-ink);
+  background: none;
+  border-color: var(--a-border);
+}
+.auth-btn[data-kind="outline"]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--auth-ink) 8%, transparent);
+  border-color: var(--auth-ink);
+}
+.auth-btn::after {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(var(--bracket), var(--bracket)) left top / 8px 2px no-repeat,
+    linear-gradient(var(--bracket), var(--bracket)) left top / 2px 8px no-repeat,
+    linear-gradient(var(--bracket), var(--bracket)) right top / 8px 2px
+    no-repeat,
+    linear-gradient(var(--bracket), var(--bracket)) right top / 2px 8px
+    no-repeat,
+    linear-gradient(var(--bracket), var(--bracket)) left bottom / 8px 2px
+    no-repeat,
+    linear-gradient(var(--bracket), var(--bracket)) left bottom / 2px 8px
+    no-repeat,
+    linear-gradient(var(--bracket), var(--bracket)) right bottom / 8px 2px
+    no-repeat,
+    linear-gradient(var(--bracket), var(--bracket)) right bottom / 2px 8px
+    no-repeat;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.auth-btn:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+.auth-btn > svg:first-child {
+  flex: none;
+}
+.auth-btn .px {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 16px;
+  height: 16px;
+  translate: 0 -50%;
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 900px) {
+  .auth-split {
+    --auth-margin: 0px;
+    --auth-gutter: 0px;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .auth-frame,
+  .auth-pane-spot {
+    display: none;
+  }
+  .auth-pane,
+  .auth-pane-center {
+    display: contents;
+  }
+  .auth-head,
+  .auth-intro,
+  .auth-foot {
+    padding-inline: var(--auth-inset);
+  }
+  .auth-head {
+    order: 0;
+  }
+  .auth-intro {
+    order: 1;
+    padding-block: 36px 32px;
+  }
+  .auth-brand {
+    order: 2;
+    padding: 40px 0;
+    border-block: 1px solid var(--auth-panel-edge);
+    border-left: 0;
+  }
+  .auth-brand-art {
+    top: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .auth-term {
+    order: 3;
+    margin: 32px var(--auth-inset) 40px;
+  }
+  .auth-foot {
+    order: 4;
+  }
+}
+@media (max-width: 480px) {
+  .auth-btn {
+    justify-content: flex-start;
+    padding: 0 44px 0 16px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.auth-split) body::after,
+  .auth-brand-art,
+  .auth-term-cursor {
+    animation: none;
+  }
+}
+@media (forced-colors: active), print {
+  .auth-card::before,
+  .auth-frame,
+  .auth-brand-art,
+  .auth-pane-spot {
+    display: none;
+  }
+}

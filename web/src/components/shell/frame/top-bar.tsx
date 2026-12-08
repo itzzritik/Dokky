@@ -3,7 +3,7 @@
 import { SunMoonIcon } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
-import { DokkyMark } from "@/components/landing/brand";
+import { Logo } from "@/components/logo";
 import { useBusy } from "../busy";
 import { PAGES } from "../nav";
 
@@ -36,12 +36,8 @@ export function TopBar({
 
   return (
     <header className="top-bar">
-      <Link
-        aria-label="dokky home"
-        className="text-foreground"
-        href="/dashboard"
-      >
-        <DokkyMark width={52} />
+      <Link className="text-foreground" href="/dashboard">
+        <Logo />
       </Link>
       <nav aria-label="Pages" className="tabs" ref={nav}>
         {PAGES.map((page, i) => (

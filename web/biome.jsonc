@@ -49,6 +49,36 @@
       }
     },
     {
+      // The public site, ported from forged's; keeps forged's own rule settings.
+      "includes": [
+        "src/components/site/**",
+        "src/components/logo.tsx",
+        "src/components/logo.css"
+      ],
+      "css": { "linter": { "enabled": false } },
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noArrayIndexKey": "off",
+            "noEqualsToNull": "off",
+            "noUnnecessaryConditions": "off",
+            "noLeakedRender": "off"
+          },
+          "style": {
+            "noIncrementDecrement": "off",
+            "noNestedTernary": "off",
+            "useDomQuerySelector": "off"
+          },
+          "complexity": { "noVoid": "off" },
+          "performance": {
+            "noAwaitInLoops": "off",
+            "noJsxPropsBind": "off"
+          },
+          "security": { "noDangerouslySetInnerHtml": "off" }
+        }
+      }
+    },
+    {
       // ARIA grid: focus stays on the container (aria-activedescendant), so rows and cells only carry roles.
       "includes": ["src/components/shell/kit/data-table.tsx"],
       "linter": {

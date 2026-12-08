@@ -241,6 +241,7 @@
     height: 100dvh;
   }
   .top-bar {
+    --logo-size: 12px;
     position: relative;
     display: flex;
     gap: 28px;
@@ -373,7 +374,8 @@
   .key-message[data-tone="danger"] .key-message-icon {
     color: var(--destructive);
   }
-  [data-boot] .top-bar > * {
+  /* The logo plays its own entrance. */
+  [data-boot] .top-bar > :not(:first-child) {
     animation: rise 380ms var(--ease-shell) backwards;
   }
   [data-boot] .top-bar > :nth-child(2) {

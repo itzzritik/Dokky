@@ -1,150 +1,178 @@
-import { CircleCheckIcon, CircleXIcon, type LucideIcon } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { auth } from "@/auth";
-import { GlitchButton } from "@/components/landing/client";
-import { Card, CORAL, Frame, GREEN } from "@/components/landing/frame";
 import { system } from "@/components/shell/devices/labels";
+import { AuthSplit } from "@/components/site/auth";
+import { GitHubMark, Problem, Submit } from "@/components/site/auth-card";
+import { Arrow } from "@/components/site/kit";
+import { Site } from "@/components/site/shell";
 import { pendingLogin } from "@/lib/device-auth";
 import { USER_CODE } from "@/lib/schemas";
 import { approve, deny, signInToApprove } from "./actions";
 
-interface Result {
-  color: string;
-  icon: LucideIcon;
-  text: string;
+export const metadata: Metadata = { title: "Approve a dokky login" };
+
+function Screen({
+  children,
+  label,
+  sub,
+  title,
+}: {
+  children: ReactNode;
+  label: string;
+  sub: string;
   title: string;
+}) {
+  return (
+    <Site bare>
+      <AuthSplit label={label} sub={sub} title={title}>
+        {children}
+      </AuthSplit>
+    </Site>
+  );
 }
 
-const results: Record<string, Result> = {
-  approved: {
-    color: GREEN,
-    icon: CircleCheckIcon,
-    text: "You can go back to your terminal.",
-    title: "Device approved",
-  },
-  denied: {
-    color: CORAL,
-    icon: CircleXIcon,
-    text: "Nothing was added to your account.",
-    title: "Login denied",
-  },
-  invalid: {
-    color: CORAL,
-    icon: CircleXIcon,
-    text: "It's invalid, expired or already used. Sign in from dokky again.",
-    title: "Code not valid",
-  },
+function Leave({ href, label }: { href: string; label: string }) {
+  return (
+    <div className="auth-actions">
+      <Link className="auth-btn" href={href}>
+        {label}
+        <Arrow />
+      </Link>
+    </div>
+  );
+}
+
+const RESULTS: Record<string, ReactNode> = {
+  approved: (
+    <Screen
+      label="Device approved"
+      sub="dokky picks up from here and brings your drives to this computer."
+      title="Your terminal is signed in."
+    >
+      <p className="auth-sub">
+        You can close this tab and go back to your terminal.
+      </p>
+      <Leave href="/dashboard" label="Open dashboard" />
+    </Screen>
+  ),
+  denied: (
+    <Screen
+      label="Login denied"
+      sub="Nothing was added to your account."
+      title="Login denied."
+    >
+      <p className="auth-sub">
+        That device was turned away. If it was you, sign in from dokky again.
+      </p>
+      <Leave href="/dashboard" label="Open dashboard" />
+    </Screen>
+  ),
+  invalid: (
+    <Screen
+      label="Code not valid"
+      sub="Nothing was added to your account."
+      title="That code is not valid."
+    >
+      <p className="auth-sub">Your terminal was not signed in.</p>
+      <Problem
+        detail="Sign in from dokky again to get a fresh code."
+        title="The code is invalid, expired or already used."
+      />
+      <Leave href="/" label="Go home" />
+    </Screen>
+  ),
 };
 
-const CodeBox = ({ code }: { code: string }) => (
-  <div className="border border-[#27272a] bg-black">
-    <div className="flex items-center justify-between border-b border-[#18181b] px-4 py-2">
-      <span className="font-mono text-[9px] tracking-widest text-[#52525b] uppercase">
-        Login code
+function Code({ code }: { code: string }) {
+  return (
+    <div className="auth-field">
+      <span className="auth-micro" id="auth-code-label">
+        Code from your terminal
       </span>
-      <span className="size-1.5 animate-pulse rounded-full bg-[#6ed69a] shadow-[0_0_6px_#6ed69a]" />
-    </div>
-    <div className="flex flex-col items-center gap-4 px-4 py-6 text-center">
-      <p className="font-mono text-[10px] tracking-widest text-[#a1a1aa] uppercase">
-        Check it matches your terminal
-      </p>
-      <p className="font-mono text-2xl leading-none font-bold tracking-[0.2em] text-[#22b8cc]">
+      <output
+        aria-labelledby="auth-code-label"
+        className="auth-value"
+        data-code
+      >
         {code}
-      </p>
+      </output>
     </div>
-  </div>
-);
-
-const Decide = ({
-  action,
-  code,
-  label,
-  variant,
-}: {
-  action: (form: FormData) => Promise<void>;
-  code: string;
-  label: string;
-  variant: "primary" | "secondary";
-}) => (
-  <form action={action}>
-    <input name="code" type="hidden" value={code} />
-    <GlitchButton
-      className="h-12 w-full text-[12px] tracking-widest"
-      type="submit"
-      variant={variant}
-    >
-      {label}
-    </GlitchButton>
-  </form>
-);
+  );
+}
 
 export default async function ApprovePage({
   searchParams,
 }: PageProps<"/cli/approve">) {
   const { code, done } = await searchParams;
-  if (typeof done === "string" && Object.hasOwn(results, done)) {
-    return <Frame {...results[done]} />;
+  if (typeof done === "string" && Object.hasOwn(RESULTS, done)) {
+    return RESULTS[done];
   }
   const userCode = typeof code === "string" ? code.trim().toUpperCase() : "";
   if (!USER_CODE.test(userCode)) {
-    return <Frame {...results.invalid} />;
+    return RESULTS.invalid;
   }
 
   const session = await auth();
   if (!session?.user) {
     return (
-      <Frame text="Sign in to approve this device." title="Approve login">
-        <Card aside="GitHub" label="Session // Sign in">
-          <CodeBox code={userCode} />
-          <div className="mt-6">
-            <Decide
-              action={signInToApprove}
-              code={userCode}
-              label="Continue with GitHub"
-              variant="primary"
-            />
-          </div>
-        </Card>
-      </Frame>
+      <Screen
+        label="Sign in to approve"
+        sub="A device is asking to join your account. Sign in to decide."
+        title="Approve this login."
+      >
+        <p className="auth-sub">
+          Your terminal is waiting. Check the code, then sign in.
+        </p>
+        <div className="auth-form">
+          <Code code={userCode} />
+          <span className="auth-field-hint">
+            Continue only if this matches the code dokky shows in your terminal.
+          </span>
+        </div>
+        <div className="auth-actions">
+          <Submit action={signInToApprove} code={userCode}>
+            <GitHubMark />
+            Continue with GitHub
+          </Submit>
+        </div>
+      </Screen>
     );
   }
 
   const login = await pendingLogin(userCode, new Date());
   if (!login) {
-    return <Frame {...results.invalid} />;
+    return RESULTS.invalid;
   }
 
   return (
-    <Frame text="A device wants to join your account." title="Approve login">
-      <Card aside="dokky sign in" label="Device // Login">
-        <CodeBox code={login.userCode} />
-        <dl className="mt-6 grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2 font-mono text-[13px]">
-          <dt className="text-[10px] tracking-widest text-[#52525b] uppercase">
-            Device
-          </dt>
-          <dd className="text-white">{login.deviceName}</dd>
-          <dt className="text-[10px] tracking-widest text-[#52525b] uppercase">
-            System
-          </dt>
-          <dd className="text-white">{system(login)}</dd>
+    <Screen
+      label="Approve login"
+      sub="Approving gives this device your drives, once it has your master password."
+      title="Approve this login."
+    >
+      <p className="auth-sub">A device wants to join your account.</p>
+      <div className="auth-form">
+        <Code code={login.userCode} />
+        <dl className="auth-facts">
+          <dt>Device</dt>
+          <dd>{login.deviceName}</dd>
+          <dt>System</dt>
+          <dd>{system(login)}</dd>
         </dl>
-        <div className="mt-8 grid grid-cols-2 gap-3">
-          <Decide
-            action={approve}
-            code={userCode}
-            label="Approve"
-            variant="primary"
-          />
-          <Decide
-            action={deny}
-            code={userCode}
-            label="Deny"
-            variant="secondary"
-          />
-        </div>
-        <p className="mt-6 text-center font-mono text-[11px] text-[#71717a]">
+        <span className="auth-field-hint">
           Didn't just sign in from dokky? Deny.
-        </p>
-      </Card>
-    </Frame>
+        </span>
+      </div>
+      <div className="auth-actions">
+        <Submit action={approve} code={userCode}>
+          Approve
+        </Submit>
+        <Submit action={deny} code={userCode} kind="outline">
+          Deny
+        </Submit>
+      </div>
+    </Screen>
   );
 }

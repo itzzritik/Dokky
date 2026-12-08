@@ -1,8 +1,15 @@
-import { CircleXIcon } from "lucide-react";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { signInAgain } from "@/app/actions";
-import { GlitchButton } from "@/components/landing/client";
-import { Card, CORAL, Frame } from "@/components/landing/frame";
+import { AuthSplit } from "@/components/site/auth";
+import { GitHubMark, Problem, Submit } from "@/components/site/auth-card";
+import { Site } from "@/components/site/shell";
+
+export const metadata: Metadata = {
+  title: "Sign in to dokky",
+  description:
+    "Sign in to bring your drives to every computer you use. Your saved sign-ins are sealed before they leave your machine.",
+};
 
 const REASONS: Record<string, string> = {
   AccessDenied: "GitHub didn't allow the sign-in.",
@@ -30,25 +37,27 @@ export default async function SignInPage({
   const failed = typeof error === "string" && error !== "";
   const action = signInAgain.bind(null, await returnTo());
   return (
-    <Frame
-      {...(failed ? { color: CORAL, icon: CircleXIcon } : {})}
-      text={
-        failed
-          ? (REASONS[error] ?? "GitHub sign-in didn't finish. Try again.")
-          : "Use your GitHub account to continue."
-      }
-      title={failed ? "Sign-in failed" : "Sign in"}
-    >
-      <Card aside="GitHub" label="Session // Sign in">
-        <form action={action}>
-          <GlitchButton
-            className="h-12 w-full text-[12px] tracking-widest"
-            type="submit"
-          >
+    <Site bare>
+      <AuthSplit
+        label={failed ? "Sign-in failed" : "Sign in"}
+        sub="One account brings your drives to every computer you use. The server never sees your sign-ins or your master password."
+        title={failed ? "Sign-in didn't finish." : "Sign in to dokky."}
+      >
+        <p className="auth-sub">
+          {failed
+            ? "Nothing was changed on your account. You can try again."
+            : "Use your GitHub account to continue. Your saved sign-ins are sealed before they leave your machine."}
+        </p>
+        {failed ? (
+          <Problem title={REASONS[error] ?? "GitHub sign-in didn't finish."} />
+        ) : null}
+        <div className="auth-actions">
+          <Submit action={action}>
+            <GitHubMark />
             {failed ? "Try again" : "Continue with GitHub"}
-          </GlitchButton>
-        </form>
-      </Card>
-    </Frame>
+          </Submit>
+        </div>
+      </AuthSplit>
+    </Site>
   );
 }
