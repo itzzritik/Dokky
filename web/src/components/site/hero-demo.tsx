@@ -124,7 +124,7 @@ export function HeroDemo() {
       data-anim
       style={{ "--d": "500ms", "--t": "0.8s" } as CSSProperties}
     >
-      <Backdrop mood="lagoon" seed={0.3} />
+      <Backdrop sky="hero" />
       <div className="modebar">
         <div className="modes">
           <button

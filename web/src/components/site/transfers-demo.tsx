@@ -97,7 +97,7 @@ export function TransfersDemo() {
 
   return (
     <div className="desk" data-io data-rise ref={ref}>
-      <Backdrop mood="dawn" seed={4.7} />
+      <Backdrop sky="transfers" />
       <div className="modebar">
         <div className="modes">
           <button
