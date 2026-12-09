@@ -101,7 +101,7 @@ export function DrivesDemo() {
 
   return (
     <div className="desk" data-io data-pad="wide" data-rise ref={ref}>
-      <Backdrop mood="deep" seed={2.1} />
+      <Backdrop sky="drives" />
       <Win
         label="Interactive preview of the dokky Drives screen. Pick a drive to inspect it, press space to mount or unmount it."
         title="dokky · drives"

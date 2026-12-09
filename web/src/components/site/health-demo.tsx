@@ -86,7 +86,7 @@ export function HealthDemo() {
 
   return (
     <div className="desk" data-io data-rise ref={ref}>
-      <Backdrop mood="mist" seed={7.9} />
+      <Backdrop sky="health" />
       <div className="modebar">
         <div className="modes">
           <button

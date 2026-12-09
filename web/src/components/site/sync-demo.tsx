@@ -116,7 +116,7 @@ export function SyncDemo() {
 
   return (
     <div className="desk" data-io data-rise ref={ref}>
-      <Backdrop mood="storm" seed={11.3} />
+      <Backdrop sky="sync" />
       <div className="modebar">
         <div className="modes">
           <button
